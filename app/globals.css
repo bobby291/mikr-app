@@ -1,0 +1,112 @@
+
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --background: #08111f;
+  --foreground: #f4f7fb;
+  --surface: #101e32;
+  --surface-card: hsl(215 52% 13%);
+  --border: hsl(214 38% 20%);
+  --primary: #2979ff;
+  --xrpl: #54b5ff;
+  --success: hsl(152 65% 48%);
+  --muted: #94a3b8;
+  --radius: 1rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-primary: var(--primary);
+  --color-xrpl: var(--xrpl);
+  --color-muted: var(--muted);
+  --font-sans: var(--font-jakarta);
+  --font-mono: var(--font-jetbrains);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 100px;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-jakarta), Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+a,
+input,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(41, 121, 255, 0.35);
+  color: white;
+}
+
+.site-grid {
+  background-image:
+    linear-gradient(rgba(84, 181, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(84, 181, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.blue-glow {
+  box-shadow: 0 0 45px rgba(41, 121, 255, 0.13);
+}
+
+.blue-glow-hover {
+  transition: border-color 200ms ease, box-shadow 200ms ease,
+    transform 200ms ease;
+}
+
+.blue-glow-hover:hover {
+  border-color: rgba(41, 121, 255, 0.55);
+  box-shadow: 0 0 35px rgba(41, 121, 255, 0.12);
+  transform: translateY(-3px);
+}
+
+.gradient-text {
+  background: linear-gradient(110deg, #ffffff 15%, #54b5ff 65%, #2979ff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.section-container {
+  width: min(100% - 40px, 1200px);
+  margin-inline: auto;
+}
+
+.section-border {
+  border-top: 1px solid var(--border);
+}
+
+.glass {
+  background: rgba(16, 30, 50, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  backdrop-filter: blur(18px);
+}
+
+@media (max-width: 640px) {
+  .section-container {
+    width: min(100% - 32px, 1200px);
+  }
+}
