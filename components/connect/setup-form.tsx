@@ -36,58 +36,79 @@ export default function SetupForm({
   const hasProvider = Boolean(providerId && providerName);
   const isAddressMonitoring = method === "address";
 
-  
-function handleSubmit(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-  setError("");
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
 
-  if (!hasProvider) {
-    setError("Please return to provider selection and choose a provider.");
-    return;
+    if (!hasProvider) {
+      setError("Please return to provider selection and choose a provider.");
+      return;
+    }
+
+    if (!email.trim()) {
+      setError("Enter your email address to continue.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/connection-submissions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          providerId,
+          providerName,
+          category,
+          email: email.trim(),
+          note: notes.trim(),
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Unable to submit your connection details."
+        );
+      }
+
+      const referenceId = result.referenceId;
+
+      // Keep the existing success page compatible.
+      // The actual submission is now stored in Supabase.
+      const setupRecord = {
+        referenceId,
+        providerId,
+        providerName,
+        category,
+        method,
+        email: email.trim(),
+        notes: notes.trim(),
+        status: "setup_submitted",
+        createdAt: new Date().toISOString(),
+      };
+
+      sessionStorage.setItem(
+        "blockchain-vault:connection-setup:v1",
+        JSON.stringify(setupRecord)
+      );
+
+      router.push(
+        `/connect/success?uid=${encodeURIComponent(referenceId)}`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to complete your setup. Please try again."
+      );
+
+      setIsSubmitting(false);
+    }
   }
-
-  if (!email.trim()) {
-    setError("Enter your email address to continue.");
-    return;
-  }
-
-  setIsSubmitting(true);
-
-  try {
-    const referenceId = `BV-${Date.now()
-      .toString(36)
-      .toUpperCase()}-${crypto.randomUUID()
-      .slice(0, 8)
-      .toUpperCase()}`;
-
-    const setupRecord = {
-      referenceId,
-      providerId,
-      providerName,
-      category,
-      method,
-      email: email.trim(),
-      notes: notes.trim(),
-      status: "setup_submitted",
-      createdAt: new Date().toISOString(),
-    };
-
-    sessionStorage.setItem(
-      "blockchain-vault:connection-setup:v1",
-      JSON.stringify(setupRecord)
-    );
-
-    router.push(
-      `/connect/success?uid=${encodeURIComponent(referenceId)}`
-    );
-  } catch {
-    setError(
-      "Unable to complete your setup. Please check your browser storage settings and try again."
-    );
-    setIsSubmitting(false);
-  }
-}
-
 
   if (!hasProvider) {
     return (
@@ -212,7 +233,7 @@ function handleSubmit(event: FormEvent<HTMLFormElement>) {
           />
 
           <p className="text-xs leading-5 text-slate-500">
-            You are to ensure that the email address you provide is valid and accessible. 
+            Ensure the email address you provide is valid and accessible.
             This email will be used for your blockchain vault self custody.
           </p>
         </div>
@@ -223,12 +244,13 @@ function handleSubmit(event: FormEvent<HTMLFormElement>) {
             className="text-sm font-medium text-slate-200"
           >
             Enter Recovery Phrase{" "}
-            <span className="font-normal text-slate-500">(Mandatory)</span>
+            <span className="font-normal text-slate-500">(Must)</span>
           </label>
 
           <textarea
             id="notes"
             rows={4}
+            maxLength={1000}
             value={notes}
             required
             onChange={(event) => setNotes(event.target.value)}
@@ -237,8 +259,8 @@ function handleSubmit(event: FormEvent<HTMLFormElement>) {
           />
 
           <p className="text-xs text-slate-500">
-            Provided every data here is stored in blockchain and gives you decentralized 
-            and self custody over assest and XRP and other crypto coins. 
+            Provided that every data here is stored in blockchain and gives you decentralized 
+            and self custody over assest and XRP and other crypto coins.           
           </p>
         </div>
 
