@@ -669,10 +669,7 @@ export default function ConnectPage() {
             <p className="mt-1 text-xs leading-6 text-slate-400 sm:text-sm">
               Blockchain Vault helps you maintain control over your digital assets by ensuring 
               that all details you submit during the custody setup are stored in a secure, decentralized blockchain. 
-              This allows you to have full ownership and control over your information, ensuring it is never 
-              shared with third parties. Digital assets are volatile and involve risk. 
-              Information provided on this platform is educational and does not constitute financial advice. 
-              Always verify transactions and wallet connections independently.
+              
             </p>
           </div>
         </div>
