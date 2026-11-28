@@ -14,7 +14,8 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { createClient } from "@/lib/supabase/server";
+import { getAdminSession } from "@/lib/admin-auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import AdminLogoutButton from "@/components/admin/admin-logout-button";
 
 export const metadata: Metadata = {
@@ -25,6 +26,8 @@ export const metadata: Metadata = {
     follow: false,
   },
 };
+
+export const instant = false;
 
 type Submission = {
   id: string;
@@ -45,35 +48,25 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export const instant = false;
-
 export default async function AdminDashboardPage() {
-  const supabase = await createClient();
+  // Verify the custom environment-based administrator session.
+  const isAdmin = await getAdminSession();
 
-  // Verify the authenticated Supabase user.
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  if (userError || !user) {
+  if (!isAdmin) {
     redirect("/admin/login");
   }
 
-  // Confirm the user is registered as an administrator.
-  const { data: admin, error: adminError } = await supabase
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  // Create the server-only Supabase client.
+  // This uses the Supabase secret key after admin authorization.
+  const supabase = createAdminClient();
 
-  if (adminError || !admin) {
-    redirect("/admin/login");
-  }
-
-  // Fetch submissions only after admin authorization.
+  // Fetch submissions only after administrator authorization.
   const [
-    { data: submissionsData, error: submissionsError, count: totalCount },
+    {
+      data: submissionsData,
+      error: submissionsError,
+      count: totalCount,
+    },
     { count: newCount },
   ] = await Promise.all([
     supabase
@@ -152,6 +145,7 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
 
+        {/* Dashboard statistics */}
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="rounded-2xl border border-white/10 bg-[#101e32] p-5">
             <div className="flex items-center justify-between">
@@ -205,6 +199,7 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
 
+        {/* Recent submissions and provider analytics */}
         <div className="mb-8 grid gap-6 lg:grid-cols-[1fr_300px]">
           <section className="rounded-2xl border border-white/10 bg-[#101e32] p-5 sm:p-6">
             <div className="mb-5 flex items-center gap-2">
@@ -222,9 +217,11 @@ export default async function AdminDashboardPage() {
                   size={30}
                   className="mx-auto mb-3 text-slate-600"
                 />
+
                 <p className="font-medium text-slate-300">
                   No submissions yet
                 </p>
+
                 <p className="mt-2 text-sm text-slate-500">
                   New connection requests will appear here.
                 </p>
@@ -234,11 +231,25 @@ export default async function AdminDashboardPage() {
                 <table className="w-full min-w-[750px] text-left text-sm">
                   <thead>
                     <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-500">
-                      <th className="pb-4 pr-4 font-medium">Provider</th>
-                      <th className="pb-4 pr-4 font-medium">Email</th>
-                      <th className="pb-4 pr-4 font-medium">Note</th>
-                      <th className="pb-4 pr-4 font-medium">Status</th>
-                      <th className="pb-4 font-medium">Submitted</th>
+                      <th className="pb-4 pr-4 font-medium">
+                        Provider
+                      </th>
+
+                      <th className="pb-4 pr-4 font-medium">
+                        Email
+                      </th>
+
+                      <th className="pb-4 pr-4 font-medium">
+                        Note
+                      </th>
+
+                      <th className="pb-4 pr-4 font-medium">
+                        Status
+                      </th>
+
+                      <th className="pb-4 font-medium">
+                        Submitted
+                      </th>
                     </tr>
                   </thead>
 
@@ -252,6 +263,7 @@ export default async function AdminDashboardPage() {
                           <p className="font-semibold text-white">
                             {submission.provider_name}
                           </p>
+
                           <p className="mt-1 text-xs text-slate-500">
                             {submission.category}
                           </p>
@@ -303,6 +315,7 @@ export default async function AdminDashboardPage() {
             )}
           </section>
 
+          {/* Provider analytics */}
           <aside className="space-y-6">
             <section className="rounded-2xl border border-white/10 bg-[#101e32] p-5">
               <div className="mb-5 flex items-center gap-2">
@@ -322,6 +335,7 @@ export default async function AdminDashboardPage() {
                         <span className="truncate text-slate-300">
                           {name}
                         </span>
+
                         <span className="font-mono text-slate-400">
                           {count}
                         </span>
@@ -331,7 +345,11 @@ export default async function AdminDashboardPage() {
                         <div
                           className="h-full rounded-full bg-blue-500"
                           style={{
-                            width: `${(count / submissions.length) * 100}%`,
+                            width: `${
+                              submissions.length > 0
+                                ? (count / submissions.length) * 100
+                                : 0
+                            }%`,
                           }}
                         />
                       </div>
@@ -345,6 +363,7 @@ export default async function AdminDashboardPage() {
               </p>
             </section>
 
+            {/* Administrator security */}
             <section className="rounded-2xl border border-blue-400/15 bg-blue-500/5 p-5">
               <div className="flex items-center gap-2">
                 <ShieldCheck size={18} className="text-blue-400" />

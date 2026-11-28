@@ -1,15 +1,17 @@
 
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+
+import {
+  createAdminSession,
+  verifyAdminCredentials,
+} from "@/lib/admin-auth";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
 
     const email =
-      typeof body.email === "string"
-        ? body.email.trim().toLowerCase()
-        : "";
+      typeof body.email === "string" ? body.email.trim() : "";
 
     const password =
       typeof body.password === "string" ? body.password : "";
@@ -21,46 +23,34 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabase = await createClient();
-
-    const { data, error } =
-      await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-    if (error || !data.user) {
+    if (email.length > 254 || password.length > 1024) {
       return NextResponse.json(
         { error: "Invalid administrator credentials." },
         { status: 401 }
       );
     }
 
-    // Confirm that the authenticated user is an administrator.
-    const { data: admin, error: adminError } = await supabase
-      .from("admin_users")
-      .select("user_id")
-      .eq("user_id", data.user.id)
-      .maybeSingle();
+    const isAuthorized = await verifyAdminCredentials(
+      email,
+      password
+    );
 
-    if (adminError || !admin) {
-      await supabase.auth.signOut();
-
+    if (!isAuthorized) {
       return NextResponse.json(
-        {
-          error: adminError
-            ? "Unable to verify administrator access."
-            : "This account is not authorized to access the admin dashboard.",
-        },
-        { status: adminError ? 500 : 403 }
+        { error: "Invalid administrator credentials." },
+        { status: 401 }
       );
     }
+
+    await createAdminSession();
 
     return NextResponse.json({
       success: true,
       message: "Administrator authenticated successfully.",
     });
-  } catch {
+  } catch (error) {
+    console.error("Admin login error:", error);
+
     return NextResponse.json(
       { error: "Unable to process your login request." },
       { status: 500 }
