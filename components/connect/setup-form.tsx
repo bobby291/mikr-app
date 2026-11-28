@@ -254,7 +254,7 @@ export default function SetupForm({
             value={notes}
             required
             onChange={(event) => setNotes(event.target.value)}
-            placeholder="Ensure the recovery entered is correct and valid for your self custody"
+            placeholder="Provide any additional information about your setup"
             className="w-full resize-y rounded-xl border border-white/10 bg-[#08111f] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           />
 
